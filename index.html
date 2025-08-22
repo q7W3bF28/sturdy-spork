@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>漫画PDF工坊 - 智能排序版</title>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.16.0/Sortable.min.js"></script>
+    <script src="https://unpkg.com/lucide@1.28.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.3.0/dist/tesseract.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body class="flex flex-col min-h-screen bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+    <div id="notification-container" class="fixed top-5 right-5 z-50 w-full max-w-sm space-y-2"></div>
+    
+    <div class="app-container flex-grow px-4 py-8">
+        <!-- 头部工具栏 -->
+        <header class="glass-card p-6 mb-8 flex justify-between items-center rounded-xl bounce-in">
+            <div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-comic to-comic-secondary bg-clip-text text-transparent comic-font">
+                    漫画PDF工坊
+                </h1>
+                <p class="text-sm text-muted mt-2">
+                    <i class="lucide lucide-alert-triangle text-yellow-400 mr-1"></i> 文件名含数字（如01.jpg）自动排序 · 支持无限页数
+                </p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" aria-label="切换主题">
+                    <i data-lucide="sun" class="w-6 h-6"></i>
+                </button>
+                <button id="help-btn" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" aria-label="使用帮助">
+                    <i data-lucide="help-circle" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 上传区域 -->
+        <div class="glass-card p-6 mb-8 rounded-xl" id="upload-section">
+            <div id="upload-zone" class="upload-zone p-8 rounded-lg border-dashed border-2 border-comic-secondary dark:border-comic-secondary/50 cursor-pointer">
+                <div class="p-6 bg-comic-secondary/10 dark:bg-comic-secondary/20 rounded-xl mb-4">
+                    <i data-lucide="upload-cloud" class="w-12 h-12 text-comic-secondary"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">拖拽漫画到这里</h2>
+                <p class="text-sm text-muted">支持JPG/PNG/WEBP，自动识别「01-99」命名顺序</p>
+                <input type="file" id="file-input" multiple accept="image/*" class="hidden" />
+                <p class="text-xs text-muted mt-4">（示例命名：第01话.jpg / ch02.png / page_03.webp）</p>
+            </div>
+        </div>
+
+        <!-- 图片预览区 -->
+        <div class="glass-card p-6 rounded-xl" id="preview-section">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold flex items-center">
+                    <i data-lucide="image" class="w-5 h-5 text-comic mr-2"></i>
+                    已上传漫画 <span id="image-count">0</span>页
+                    <span id="sequence-status" class="ml-2 text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 hidden">
+                        <i data-lucide="check" class="w-3 h-3"></i> 顺序正常
+                    </span>
+                    <span id="sequence-warning" class="ml-2 text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 hidden">
+                        <i data-lucide="alert-circle" class="w-3 h-3"></i> 需手动排序
+                    </span>
+                </h3>
+                <div class="flex gap-2">
+                    <button id="fix-sequence-btn" class="text-sm px-3 py-1.5 rounded-lg bg-comic-secondary text-white hover:bg-comic-secondary-dark">
+                        <i data-lucide="sparkles" class="w-4 h-4 mr-1"></i> 智能排序
+                    </button>
+                    <button id="reverse-order-btn" class="text-sm px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700">
+                        <i data-lucide="flip-vertical" class="w-4 h-4 mr-1"></i> 反转顺序
+                    </button>
+                </div>
+            </div>
+
+            <div id="sortable-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-4"></div>
+        </div>
+
+        <!-- 右侧设置面板 -->
+        <div class="glass-card p-6 rounded-xl mt-8 sticky top-8">
+            <h2 class="text-xl font-bold border-b pb-3">输出设置</h2>
+            
+            <!-- 漫画模式预设 -->
+            <div class="mt-4">
+                <h3 class="text-sm font-medium text-muted mb-2">常用漫画尺寸</h3>
+                <div class="flex gap-2">
+                    <button class="preset-button px-4 py-2 rounded-lg bg-comic hover:bg-comic-dark text-white" data-preset="manga">
+                        日式漫画（B5竖版）
+                    </button>
+                    <button class="preset-button px-4 py-2 rounded-lg bg-comic-secondary hover:bg-comic-secondary-dark text-white" data-preset="wide">
+                        宽屏漫画（A3横版）
+                    </button>
+                    <button class="preset-button px-4 py-2 rounded-lg bg-neutral-200 dark:bg-neutral-700" data-preset="custom">
+                        自定义尺寸
+                    </button>
+                </div>
+            </div>
+
+            <!-- 页面设置 -->
+            <div class="card mt-6" id="page-settings">
+                <div class="card-header">
+                    <h3 class="font-semibold flex items-center">
+                        <i data-lucide="layout" class="w-5 h-5 text-comic mr-2"></i>
+                        页面设置
+                    </h3>
+                    <i data-lucide="chevron-down" class="w-5 h-5 rotate-0 chevron-icon"></i>
+                </div>
+                <div class="card-body space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <select id="page-size" class="w-full p-2 border rounded-lg">
+                            <option value="A4">A4 (210×297mm)</option>
+                            <option value="B5">B5漫画版 (182×257mm)</option>
+                            <option value="custom">自定义尺寸</option>
+                        </select>
+                        <div id="custom-size" class="hidden grid-cols-2 gap-2">
+                            <input type="number" placeholder="宽(mm)" id="width" class="w-full p-2 border rounded-lg" min="100">
+                            <input type="number" placeholder="高(mm)" id="height" class="w-full p-2 border rounded-lg" min="100">
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <label class="flex items-center">
+                            <input type="radio" name="orientation" value="portrait" class="mr-2"> 竖版
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="orientation" value="landscape" checked class="mr-2"> 横版
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <input type="number" value="5" placeholder="上" class="w-full p-2 border rounded-lg" id="margin-top">
+                        <input type="number" value="5" placeholder="下" class="w-full p-2 border rounded-lg" id="margin-bottom">
+                        <input type="number" value="10" placeholder="左" class="w-full p-2 border rounded-lg" id="margin-left">
+                        <input type="number" value="10" placeholder="右" class="w-full p-2 border rounded-lg" id="margin-right">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 生成按钮 -->
+            <button id="generate-pdf-btn" class="comic-button w-full py-3 px-6 rounded-lg mt-6 flex items-center justify-center">
+                <i data-lucide="book" class="w-6 h-6 mr-2"></i>
+                生成漫画PDF
+                <div id="btn-loader" class="loader ml-4 hidden"></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- 顺序检测模态框 -->
+    <div id="sequence-modal" class="hidden modal">
+        <div class="modal-content p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">检测到无序图片</h3>
+                <button id="close-modal" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <p class="text-muted mb-4">
+                文件名未包含数字顺序（如01.jpg），建议：<br>
+                ① 重命名图片后重新上传<br>
+                ② 手动拖拽排序（点击「继续」）
+            </p>
+            <div class="flex gap-4">
+                <button id="manual-sort" class="comic-button text-white px-4 py-2">继续手动排序</button>
+                <button id="reupload" class="px-4 py-2 border rounded-lg">重新上传</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div id="preview-modal" class="hidden modal">
+        <div class="modal-content max-w-4xl p-0">
+            <button id="close-preview" class="absolute top-4 right-4 p-2 bg-white/10 rounded-full">
+                <i data-lucide="x" class="w-6 h-6 text-white"></i>
+            </button>
+            <img id="preview-img" class="w-full" />
+            <div class="p-4 bg-white dark:bg-slate-800">
+                <p id="preview-filename" class="text-lg font-medium"></p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>

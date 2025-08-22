@@ -1,0 +1,463 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Comic+Neue:wght@400;700&display=swap');
+
+:root {
+  --comic-primary: #f97316; /* 漫画橙 */
+  --comic-secondary: #3b82f6; /* 漫画蓝 */
+  --bg-light: #fffcf5;
+  --bg-dark: #1a1a1a;
+  --card-bg: rgba(255, 255, 255, 0.98);
+  --card-bg-dark: rgba(30, 30, 30, 0.95);
+  --text-muted: #666;
+  --page-number-bg: rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="dark"] {
+  background: var(--bg-dark);
+  color: #fff;
+}
+
+body {
+  font-family: 'Comic Neue', cursive;
+  line-height: 1.6;
+  background: var(--bg-light);
+  transition: all 0.3s ease;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 核心容器 */
+.app-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+  min-height: calc(100vh - 120px);
+}
+
+/* 玻璃态卡片 */
+.glass-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+html[data-theme="dark"] .glass-card {
+  background: rgba(30, 30, 30, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 上传区域 - 漫画风格 */
+.upload-zone {
+  border: 4px dashed var(--comic-primary);
+  border-radius: 20px;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: linear-gradient(135deg, rgba(255, 245, 235, 0.8), white);
+}
+
+html[data-theme="dark"] .upload-zone {
+  background: linear-gradient(135deg, rgba(50, 50, 50, 0.8), #222);
+  border-color: var(--comic-secondary);
+}
+
+.upload-zone.dragover {
+  transform: scale(1.02);
+  box-shadow: 0 0 30px rgba(249, 115, 22, 0.2);
+  border-color: var(--comic-secondary);
+}
+
+.upload-zone i {
+  font-size: 48px;
+  color: var(--comic-primary);
+}
+
+/* 图片预览项 - 漫画分镜风格 */
+.image-preview-item {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease;
+  aspect-ratio: 1/1.4; /* 模拟漫画比例 */
+  border: 3px solid transparent;
+  cursor: move;
+}
+
+.image-preview-item:hover {
+  transform: translateY(-10px);
+  border-color: var(--comic-secondary);
+}
+
+.image-preview-item.unordered {
+  border-color: var(--comic-primary);
+  background: rgba(255, 235, 215, 0.3);
+}
+
+.page-number-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--page-number-bg);
+  color: white;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+
+.filename {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 6px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 卡片展开 - 修复动画卡顿 */
+.card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="dark"] .card {
+  background: var(--card-bg-dark);
+}
+
+.card-header {
+  padding: 1.2rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+html[data-theme="dark"] .card-header {
+  border-bottom-color: #444;
+}
+
+.card-header:hover {
+  background: rgba(249, 115, 22, 0.05);
+}
+
+.card-header i {
+  font-size: 20px;
+  transition: transform 0.3s ease;
+}
+
+.card-header.collapsed i {
+  transform: rotate(-90deg);
+}
+
+.card-body {
+  padding: 1.5rem;
+  max-height: 1000px;
+  opacity: 1;
+  transition: max-height 0.5s ease, opacity 0.3s ease, padding 0.3s ease;
+  overflow: hidden;
+}
+
+.card-body.collapsed {
+  max-height: 0;
+  opacity: 0;
+  padding: 0 1.5rem;
+}
+
+/* 漫画模式预设按钮 */
+.preset-button {
+  background: var(--comic-primary);
+  color: white;
+  padding: 0.8rem 1.5rem;
+  border-radius: 24px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);
+  border: none;
+  cursor: pointer;
+}
+
+.preset-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(249, 115, 22, 0.3);
+}
+
+.preset-button.active {
+  background: var(--comic-secondary);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* 无限上传优化 - 预览列表 */
+#sortable-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+/* 模态框 - 漫画对话框风格 */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.modal.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 20px;
+  padding: 2rem;
+  max-width: 800px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: scale(0.9);
+  transition: transform 0.3s ease;
+}
+
+.modal.active .modal-content {
+  transform: scale(1);
+}
+
+html[data-theme="dark"] .modal-content {
+  background: #222;
+}
+
+.sequence-modal {
+  background: linear-gradient(135deg, var(--comic-primary) 10%, rgba(249, 115, 22, 0.1));
+}
+
+/* 进度条 - 漫画加载风格 */
+.progress-bar {
+  height: 6px;
+  background: #f0f0f0;
+  border-radius: 3px;
+  margin-top: 1rem;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--comic-primary);
+  transition: width 0.3s ease;
+  transform-origin: left;
+  animation: progress 2s linear infinite;
+}
+
+@keyframes progress {
+  to { transform: translateX(100%); }
+}
+
+/* 漫画按钮 */
+.comic-button {
+  background: var(--comic-primary);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 0.8rem 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.comic-button:hover {
+  background: var(--comic-secondary);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+}
+
+.comic-button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* 通知样式 */
+.notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 1000;
+  transform: translateX(150%);
+  transition: transform 0.3s ease;
+}
+
+.notification.show {
+  transform: translateX(0);
+}
+
+.notification.success {
+  border-left: 4px solid #10b981;
+}
+
+.notification.warning {
+  border-left: 4px solid #f59e0b;
+}
+
+.notification.error {
+  border-left: 4px solid #ef4444;
+}
+
+/* 加载动画 */
+.loader {
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top: 3px solid white;
+  width: 20px;
+  height: 20px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 响应式优化 */
+@media (max-width: 768px) {
+  #sortable-list {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+  
+  .upload-zone {
+    min-height: 200px;
+    padding: 1.5rem;
+  }
+  
+  .preset-button {
+    padding: 0.6rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* 修复拖拽排序样式 */
+.sortable-ghost {
+  opacity: 0.6;
+  background: rgba(249, 115, 22, 0.1);
+  border: 2px dashed var(--comic-primary);
+  transform: scale(1.02);
+}
+
+.sortable-drag {
+  opacity: 0.9;
+  transform: rotate(5deg);
+}
+
+/* 图片预览模态 */
+#preview-modal img {
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
+}
+
+/* 主题切换按钮 */
+#theme-toggle-btn {
+  transition: all 0.3s ease;
+}
+
+#theme-toggle-btn:hover {
+  background: rgba(249, 115, 22, 0.2);
+}
+
+/* 漫画字体 */
+.comic-font {
+  font-family: 'Comic Neue', cursive;
+  font-weight: 700;
+}
+
+/* 动画效果 */
+.bounce-in {
+  animation: bounceIn 0.6s ease;
+}
+
+@keyframes bounceIn {
+  0% { transform: scale(0.9); opacity: 0; }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 自定义尺寸输入框 */
+#custom-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+/* 边距输入框 */
+.margin-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+/* 顺序状态指示器 */
+.sequence-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sequence-indicator.success {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: #065f46;
+}
+
+.sequence-indicator.warning {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: #92400e;
+}
